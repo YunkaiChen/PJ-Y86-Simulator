@@ -9,12 +9,12 @@
 uint64_t read_mem(CPU *cpu, uint64_t addr, unsigned size)
 {
     uint64_t value = 0;
-    if (size > MEM_SIZE || addr > MEM_SIZE - size) {
+    if (size > MEM_SIZE || addr > MEM_SIZE - size) { /* 减法保证不越界返回小值 */
         cpu->stat = ADR;
         return 0;
     }
     for (unsigned i = 0; i < size; i++)
-        value |= (uint64_t)cpu->memory[addr + i] << (8 * i);
+        value |= (uint64_t)cpu->memory[addr + i] << (8 * i); /* 读出小端序合并 */
     return value;
 }
 
@@ -25,19 +25,19 @@ void write_mem(CPU *cpu, uint64_t addr, unsigned size, uint64_t value)
         return;
     }
     for (unsigned i = 0; i < size; i++)
-        cpu->memory[addr + i] = (uint8_t)(value >> (8 * i));
+        cpu->memory[addr + i] = (uint8_t)(value >> (8 * i)); /* 反向拆解写入内存 */
 }
 
 int check_cond(const CPU *cpu, int ifun)
 {
     switch (ifun) {
-    case 0: return 1;
-    case 1: return (cpu->sf ^ cpu->of) || cpu->zf;
-    case 2: return cpu->sf ^ cpu->of;
-    case 3: return cpu->zf;
-    case 4: return !cpu->zf;
-    case 5: return !(cpu->sf ^ cpu->of);
-    case 6: return !(cpu->sf ^ cpu->of) && !cpu->zf;
+    case 0: return 1; /* jmp */
+    case 1: return (cpu->sf ^ cpu->of) || cpu->zf; /* jle */
+    case 2: return cpu->sf ^ cpu->of; /* jl */
+    case 3: return cpu->zf; /* je */
+    case 4: return !cpu->zf; /* jne */
+    case 5: return !(cpu->sf ^ cpu->of); /* jge */
+    case 6: return !(cpu->sf ^ cpu->of) && !cpu->zf; /* jg */
     default: return 0;
     }
 }
